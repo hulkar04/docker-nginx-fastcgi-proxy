@@ -35,5 +35,10 @@ jobs:
           docker compose config -q
           docker compose up -d --build
           sleep 3
-          curl -f http://localhost/
-          docker compose down
+          docker compose ps
+          if ! curl --retry 10 --retry-delay 1 -fsS http://localhost/; then
+            docker compose logs
+            docker compose down -v
+            exit 1
+          fi
+          docker compose down -v
