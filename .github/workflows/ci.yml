@@ -1,0 +1,39 @@
+name: Docker & Compose CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate project structure
+        run: |
+          test -f README.md
+          test -f src/Dockerfile
+          test -f src/part5/Dockerfile
+          test -f src/docker-compose.yml
+
+      - name: Build standalone Docker image
+        run: docker build -t simple-docker-app:ci -f src/Dockerfile src/
+
+      - name: Build hardened image (part5)
+        run: docker build -t simple-docker-hardened:ci -f src/part5/Dockerfile src/
+
+      - name: Validate Docker Compose configuration & integration
+        run: |
+          cd src
+          docker compose config -q
+          docker compose up -d --build
+          sleep 3
+          curl -f http://localhost/
+          docker compose down
